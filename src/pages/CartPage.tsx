@@ -9,6 +9,7 @@ import { ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import EmptyState from "@/components/common/EmptyState";
 import ProductImage from "@/components/common/ProductImage";
+import { getProductPricing } from "@/lib/productTypes";
 
 const CartPage = () => {
 	const { cart, removeFromCart, updateQuantity, clearCart, getTotalPrice } =
@@ -56,9 +57,7 @@ const CartPage = () => {
 						</div>
 						<div className="divide-y border-y">
 							{cart.map((item) => {
-								const itemPrice = parseFloat(
-									item.product.discount || item.product.price,
-								);
+								const itemPrice = getProductPricing(item.product).currentPrice;
 								return (
 									<div
 										key={`${item.product.id}-${item.size}`}

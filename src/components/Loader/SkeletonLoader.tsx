@@ -98,6 +98,57 @@ export const ProductGridSkeleton = ({ count = 8 }: { count?: number }) => (
   </div>
 );
 
+export const ShopFilterPanelSkeleton = () => (
+  <div className="space-y-5 text-sm">
+    <div className="border-b pb-5">
+      <div className="mb-3 flex items-center justify-between">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-3 w-10" />
+      </div>
+      <div className="space-y-2.5">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-8 w-full" />
+      </div>
+    </div>
+
+    <div className="border-b pb-5">
+      <div className="mb-4 flex items-center justify-between">
+        <Skeleton className="h-4 w-12" />
+        <Skeleton className="h-3 w-10" />
+      </div>
+      <Skeleton className="h-1.5 w-full rounded-full" />
+      <div className="mt-2 flex justify-between">
+        <Skeleton className="h-3 w-12" />
+        <Skeleton className="h-3 w-14" />
+      </div>
+    </div>
+
+    <div className="border-b pb-5">
+      <div className="mb-3 flex items-center justify-between">
+        <Skeleton className="h-4 w-10" />
+        <Skeleton className="h-3 w-10" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-9 w-10 rounded-full" />
+        <Skeleton className="h-9 w-10 rounded-full" />
+        <Skeleton className="h-9 w-10 rounded-full" />
+        <Skeleton className="h-9 w-12 rounded-full" />
+      </div>
+    </div>
+
+    <div>
+      <Skeleton className="mb-3 h-4 w-24" />
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-5 w-32" />
+      </div>
+    </div>
+  </div>
+);
+
 export const ServiceGridSkeleton = ({ count = 4 }: { count?: number }) => (
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
     {Array.from({ length: count }).map((_, index) => (

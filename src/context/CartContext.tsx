@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "@/components/ui/sonner";
 import { Product } from "@/lib/type";
+import { getProductPricing } from "@/lib/productTypes";
 
 export interface CartItem {
 	product: Product;
@@ -134,14 +135,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
 
 	const getTotalPrice = () => {
 		return cart.reduce((total, item) => {
-			const priceStr = item.product.discount || item.product.price;
-			const price = parseFloat(priceStr.toString());
-			if (isNaN(price)) {
-				console.error(
-					`Invalid price value: ${priceStr} for product ${item.product.name}`,
-				);
-				return total;
-			}
+			const price = getProductPricing(item.product).currentPrice;
 			return total + price * item.quantity;
 		}, 0);
 	};

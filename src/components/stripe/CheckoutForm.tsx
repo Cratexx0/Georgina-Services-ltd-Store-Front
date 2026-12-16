@@ -39,52 +39,64 @@ export function CheckoutForm({
 	const [paymentCompleted, setPaymentCompleted] = useState(false); // Add flag to prevent duplicate submissions
 	const [billingAddress, setBillingAddress] = useState<any>(null); // Store billing address
 
-	const confirmPayment = useCallback(async (paymentClientSecret = clientSecret) => {
-		if (!stripe || !elements || paymentCompleted || !paymentClientSecret) {
-			return;
-		}
+	const confirmPayment = useCallback(
+		async (paymentClientSecret = clientSecret) => {
+			if (!stripe || !elements || paymentCompleted || !paymentClientSecret) {
+				return;
+			}
 
-		setIsProcessing(true);
-		setMessage(null);
+			setIsProcessing(true);
+			setMessage(null);
 
-		try {
-			const { error, paymentIntent } = await stripe.confirmPayment({
-				elements,
-				clientSecret: paymentClientSecret,
-				confirmParams: {
-					return_url: `${globalThis.window.location.origin}/payment/success`,
-				},
-				redirect: "if_required",
-			});
+			try {
+				const { error, paymentIntent } = await stripe.confirmPayment({
+					elements,
+					clientSecret: paymentClientSecret,
+					confirmParams: {
+						return_url: `${globalThis.window.location.origin}/payment/success`,
+					},
+					redirect: "if_required",
+				});
 
-			if (error) {
-				const errorMessage = error.message || "Payment failed. Please try again.";
+				if (error) {
+					const errorMessage =
+						error.message || "Payment failed. Please try again.";
+					setMessage(errorMessage);
+					onError?.(errorMessage);
+					toast.error(errorMessage);
+				} else if (paymentIntent) {
+					if (paymentIntent.status === "succeeded") {
+						setPaymentCompleted(true); // Mark payment as completed to prevent duplicate submissions
+						setMessage("Payment succeeded!");
+						toast.success("Payment completed successfully!");
+						// Pass paymentIntent with billing address attached
+						(paymentIntent as any).billingAddress = billingAddress;
+						onSuccess?.(paymentIntent);
+					} else {
+						setMessage(`Payment ${paymentIntent.status}`);
+						toast.info(`Payment ${paymentIntent.status}`);
+					}
+				}
+			} catch (err) {
+				const errorMessage =
+					err instanceof Error ? err.message : "Unable to process payment";
 				setMessage(errorMessage);
 				onError?.(errorMessage);
 				toast.error(errorMessage);
-			} else if (paymentIntent) {
-				if (paymentIntent.status === "succeeded") {
-					setPaymentCompleted(true); // Mark payment as completed to prevent duplicate submissions
-					setMessage("Payment succeeded!");
-					toast.success("Payment completed successfully!");
-					// Pass paymentIntent with billing address attached
-					(paymentIntent as any).billingAddress = billingAddress;
-					onSuccess?.(paymentIntent);
-				} else {
-					setMessage(`Payment ${paymentIntent.status}`);
-					toast.info(`Payment ${paymentIntent.status}`);
-				}
+			} finally {
+				setIsProcessing(false);
 			}
-		} catch (err) {
-			const errorMessage =
-				err instanceof Error ? err.message : "Unable to process payment";
-			setMessage(errorMessage);
-			onError?.(errorMessage);
-			toast.error(errorMessage);
-		} finally {
-			setIsProcessing(false);
-		}
-	}, [clientSecret, elements, onError, paymentCompleted, stripe, billingAddress, onSuccess]);
+		},
+		[
+			clientSecret,
+			elements,
+			onError,
+			paymentCompleted,
+			stripe,
+			billingAddress,
+			onSuccess,
+		],
+	);
 
 	const handleSubmit = async (event: React.FormEvent) => {
 		event.preventDefault();
@@ -129,7 +141,8 @@ export function CheckoutForm({
 		}
 	};
 
-	const isSubmitDisabled = !stripe || !elements || isProcessing || paymentCompleted;
+	const isSubmitDisabled =
+		!stripe || !elements || isProcessing || paymentCompleted;
 
 	return (
 		<form onSubmit={handleSubmit} className={`space-y-6 ${className}`}>
