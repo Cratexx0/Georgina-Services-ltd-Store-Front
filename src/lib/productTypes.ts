@@ -22,20 +22,50 @@ export const getProductSlug = (product: FlexibleProduct): string => {
 // Helper to get price as number
 export const getPrice = (product: FlexibleProduct): number => {
 	if (typeof product.price === "string") {
-		return Number.parseFloat(product.price);
+		return Number.parseFloat(product.price) || 0;
 	}
 	return product.price;
 };
 
-// Helper to get discount price as number or undefined
+export interface ProductPricing {
+	originalPrice: number;
+	currentPrice: number;
+	discountPercentage: number;
+	saving: number;
+	hasDiscount: boolean;
+}
+
+// The API stores discount as a percentage (for example 20 = 20% off).
+export const getProductPricing = (
+	product: FlexibleProduct,
+): ProductPricing => {
+	const originalPrice = getPrice(product);
+	const rawDiscount =
+		typeof product.discount === "string"
+			? Number.parseFloat(product.discount) || 0
+			: Number(product.discount) || 0;
+	const hasDiscount =
+		originalPrice > 0 && rawDiscount > 0 && rawDiscount < 100;
+	const discountPercentage = hasDiscount ? rawDiscount : 0;
+	const currentPrice = hasDiscount
+		? originalPrice - (discountPercentage / 100) * originalPrice
+		: originalPrice;
+	const saving = hasDiscount ? originalPrice - currentPrice : 0;
+
+	return {
+		originalPrice,
+		currentPrice,
+		discountPercentage,
+		saving,
+		hasDiscount,
+	};
+};
+
 export const getDiscountPrice = (
 	product: FlexibleProduct,
 ): number | undefined => {
-	if (!product.discount) return undefined;
-	if (typeof product.discount === "string") {
-		return Number.parseFloat(product.discount);
-	}
-	return product.discount;
+	const pricing = getProductPricing(product);
+	return pricing.hasDiscount ? pricing.currentPrice : undefined;
 };
 
 // Helper to check if product is in wishlist (needs product id)

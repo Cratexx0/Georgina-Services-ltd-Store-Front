@@ -116,7 +116,7 @@ export const OrderProvider: React.FC<OrderProviderProps> = ({ children }) => {
 			const response = await apiService.getMyOrders();
 
 			if (response && response.success) {
-				let apiOrders: any[] = [];
+				let apiOrders = [];
 
 				if (Array.isArray(response.data)) {
 					apiOrders = response.data;
@@ -126,11 +126,12 @@ export const OrderProvider: React.FC<OrderProviderProps> = ({ children }) => {
 					apiOrders = response;
 				} else if (
 					response.data &&
-					Array.isArray((response.data as any).orders)
+					Array.isArray((response.data as Record<string, unknown>).orders)
 				) {
-					apiOrders = (response.data as any).orders;
+					apiOrders = (response.data as Record<string, unknown>)
+						.orders as Array<Record<string, unknown>>;
 				} else if (response.data && typeof response.data === "object") {
-					const dataObj = response.data as Record<string, any>;
+					const dataObj = response.data as Record<string, unknown>;
 					const possibleArrayKeys = [
 						"items",
 						"orders",

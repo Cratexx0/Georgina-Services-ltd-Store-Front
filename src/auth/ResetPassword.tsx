@@ -24,7 +24,9 @@ const ResetPassword = () => {
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const [tokenValid, setTokenValid] = useState<boolean | null>(null);
-	const [tokenData, setTokenData] = useState<any>(null);
+	const [tokenData, setTokenData] = useState<{
+		user?: { email?: string };
+	} | null>(null);
 	const [searchParams] = useSearchParams();
 	const { toast } = useToast();
 	const navigate = useNavigate();
@@ -174,7 +176,10 @@ const ResetPassword = () => {
 		setIsLoading(true);
 
 		try {
-			const response = await apiService.resetPassword(token, password);
+			const response = (await apiService.resetPassword(token, password)) as {
+				success: boolean;
+				message?: string;
+			};
 
 			if (response.success) {
 				setIsSuccess(true);
@@ -195,7 +200,7 @@ const ResetPassword = () => {
 			} else {
 				throw new Error(response.message || "Failed to reset password");
 			}
-		} catch (error: any) {
+		} catch (error) {
 			let errorMessage = "Failed to reset password. Please try again.";
 
 			// Handle specific error cases

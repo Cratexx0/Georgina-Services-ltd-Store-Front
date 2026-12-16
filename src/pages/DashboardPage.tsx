@@ -7,14 +7,13 @@ import { useAuth } from "@/context/AuthContext";
 import { useOrder } from "@/context/OrderContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-	Calendar,
 	ShoppingBag,
 	User,
-	DollarSign,
 	CheckCircle2,
 	XCircle,
 	Truck,
 	Clock,
+	BadgePoundSterling,
 } from "lucide-react";
 import OrdersTabContent from "@/components/dashboard/OrdersTabContent";
 // import BookingsTabContent from "@/components/dashboard/BookingsTabContent";
@@ -162,7 +161,7 @@ const DashboardPage: React.FC = () => {
 									Total Spent
 								</CardTitle>
 								<div className="bg-purple-100 p-2 rounded-full">
-									<DollarSign className="h-4 w-4 text-purple-600" />
+									<BadgePoundSterling className="h-4 w-4 text-purple-600" />
 								</div>
 							</CardHeader>
 							<CardContent>

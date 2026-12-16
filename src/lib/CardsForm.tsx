@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link } from "react-router-dom";
 import { GitCompare, Heart, ShoppingBag } from "lucide-react";
@@ -12,6 +11,7 @@ import {
 	handleImageError,
 } from "@/lib/productUtils";
 import { formatPrice } from "@/lib/Audience";
+import { getProductPricing } from "@/lib/productTypes";
 
 // ⚠️ Change this if your product details route is different (e.g. `/products/${slug}`).
 export const productPath = (slug: string) => `/product/${slug}`;
@@ -31,10 +31,13 @@ const StoreProductCard = ({ product, index = 0 }: Props) => {
 	const sizes = getProductSizes(product);
 	const href = productPath(product.slug);
 
-	const price = Number(product.price);
-	const sale = product.discount ? Number(product.discount) : 0;
-	const hasSale = sale > 0 && sale < price;
-	const percent = hasSale ? Math.round((1 - sale / price) * 100) : 0;
+	const {
+		originalPrice,
+		currentPrice,
+		discountPercentage,
+		hasDiscount,
+	} = getProductPricing(product);
+	const percent = discountPercentage;
 	const out = product.stock === 0;
 	const low = product.stock > 0 && product.stock <= 5;
 	const wished = isInWishlist(product.id);
@@ -47,7 +50,7 @@ const StoreProductCard = ({ product, index = 0 }: Props) => {
 		: "object-cover";
 
 	let badge: { text: string; cls: string } | null = null;
-	if (hasSale) {
+	if (hasDiscount) {
 		badge = { text: `-${percent}%`, cls: "bg-foreground text-background" };
 	} else if (product.isNewArrival) {
 		badge = { text: "New", cls: "bg-white text-foreground" };
@@ -184,12 +187,12 @@ const StoreProductCard = ({ product, index = 0 }: Props) => {
 					{product.name}
 				</h3>
 				<p className="mt-1 text-sm">
-					<span className={hasSale ? "font-semibold" : "text-muted-foreground"}>
-						{formatPrice(hasSale ? sale : price)}
+					<span className="font-semibold">
+						{formatPrice(currentPrice)}
 					</span>
-					{hasSale && (
+					{hasDiscount && (
 						<span className="ml-2 text-xs text-muted-foreground line-through">
-							{formatPrice(price)}
+							{formatPrice(originalPrice)}
 						</span>
 					)}
 				</p>

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { apiService, Category, SubCategory } from "@/lib/api";
 import { Product } from "@/lib/type";
+import { getProductPricing } from "@/lib/productTypes";
 
 interface SearchBarProps {
 	onClose?: () => void;
@@ -263,12 +264,8 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, className = "" }) => {
 								<ShoppingBag className="h-3 w-3" /> Products
 							</p>
 							{results.products.map((product) => {
-								const currentPrice = product.discount
-									? parseFloat(product.discount.toString())
-									: parseFloat(product.price.toString());
-								const originalPrice = product.discount
-									? parseFloat(product.price.toString())
-									: null;
+								const { currentPrice, originalPrice, hasDiscount } =
+									getProductPricing(product);
 
 								return (
 									<button
@@ -296,7 +293,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, className = "" }) => {
 												<span className="text-sm font-medium text-foreground">
 													£{currentPrice.toFixed(2)}
 												</span>
-												{originalPrice && (
+												{hasDiscount && (
 													<span className="text-xs text-muted-foreground line-through">
 														£{originalPrice.toFixed(2)}
 													</span>

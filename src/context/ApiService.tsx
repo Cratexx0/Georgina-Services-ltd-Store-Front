@@ -7,6 +7,9 @@ interface RequestOptions extends RequestInit {
 	requiresAuth?: boolean;
 }
 
+type ApiRecord = Record<string, unknown>;
+type BookingFilters = Record<string, string | number | boolean | undefined>;
+
 // =============================================
 // 📝 REVIEW INTERFACES
 // =============================================
@@ -36,7 +39,7 @@ export interface Review {
 }
 
 export interface CreateReviewRequest {
-	userId: string;
+	userId: number;
 	userName: string;
 	userEmail: string;
 	rating: number;
@@ -194,7 +197,7 @@ class ApiService {
 				}
 			}
 		} catch (error) {
-			error("An error occured");
+			console.error("Error reading user data:", error);
 		}
 
 		return null;
@@ -230,7 +233,7 @@ class ApiService {
 	private async request(
 		endpoint: string,
 		options: RequestOptions = {},
-	): Promise<any> {
+	): Promise<unknown> {
 		try {
 			const { requiresAuth = true, ...fetchOptions } = options;
 
@@ -290,7 +293,7 @@ class ApiService {
 		}
 	}
 
-	async verifyToken(): Promise<{ success: boolean; data?: any }> {
+	async verifyToken(): Promise<{ success: boolean; data?: ApiRecord }> {
 		try {
 			const token =
 				sessionStorage.getItem("token") || localStorage.getItem("token");
@@ -333,11 +336,13 @@ class ApiService {
 			const data = await response.json();
 
 			return data;
-		} catch (error: any) {
+		} catch (error: unknown) {
+			const errorMessage =
+				error instanceof Error ? error.message : "Token verification failed";
 			// Re-throw 401 errors so AuthContext can handle them properly
 			if (
-				error.message.includes("401") ||
-				error.message.includes("Token invalid")
+				errorMessage.includes("401") ||
+				errorMessage.includes("Token invalid")
 			) {
 				throw error;
 			}
@@ -345,7 +350,7 @@ class ApiService {
 			// For network errors or other issues, return success: true
 			return {
 				success: true,
-				data: { message: error.message },
+				data: { message: errorMessage },
 			};
 		}
 	}
@@ -536,9 +541,6 @@ class ApiService {
 		});
 	}
 
-
-
-
 	async deleteOrder(orderId: string): Promise<{
 		success: boolean;
 		message: string;
@@ -547,7 +549,7 @@ class ApiService {
 			method: "DELETE",
 			requiresAuth: true,
 		});
-	}		
+	}
 	/**
 	 * Check if user has already reviewed a product
 	 */
@@ -673,7 +675,7 @@ class ApiService {
 			method: "POST",
 			body: JSON.stringify({ idToken }),
 			requiresAuth: false,
-		});
+		}) as Promise<SocialLoginResponse>;
 	}
 
 	/**
@@ -808,7 +810,10 @@ class ApiService {
 
 			if (response && typeof response === "object") {
 				// Case 1: Direct product object
-				if (response.id || response.name) {
+				if (
+					("id" in response && response.id) ||
+					("name" in response && response.name)
+				) {
 					productData = response;
 				}
 				// Case 2: Nested in data property
@@ -868,7 +873,7 @@ class ApiService {
 
 			return product || null;
 		} catch (error) {
-			error();
+			console.error("Error fetching product by slug:", error);
 			return null;
 		}
 	}
@@ -895,17 +900,26 @@ class ApiService {
 		userId: string | number;
 		countryCode?: string;
 	}): Promise<{ sessionId: string; url: string; bookingReference: string }> {
-		const response = await this.request("/api/bookings/initiate-payment", {
+		const response = (await this.request("/api/bookings/initiate-payment", {
 			method: "POST",
 			body: JSON.stringify(paymentData),
 			requiresAuth: true,
-		});
+		})) as {
+			sessionId?: string;
+			url?: string;
+			bookingReference?: string;
+			message?: string;
+		};
 
-		if (!response.sessionId || !response.url) {
+		if (!response.sessionId || !response.url || !response.bookingReference) {
 			throw new Error(response.message || "Failed to initiate payment");
 		}
 
-		return response;
+		return {
+			sessionId: response.sessionId,
+			url: response.url,
+			bookingReference: response.bookingReference,
+		};
 	}
 
 	/**
@@ -995,7 +1009,7 @@ class ApiService {
 	async getAllBookings(
 		page: number = 1,
 		limit: number = 10,
-		filters: any = {},
+		filters: BookingFilters = {},
 	) {
 		const queryParams = new URLSearchParams({
 			page: page.toString(),
@@ -1676,8 +1690,8 @@ class ApiService {
 		if (res.data && Array.isArray(res.data.categories))
 			return res.data.categories;
 
-		for (const key of Object.keys(res)) {
-			if (Array.isArray((res as any)[key])) return (res as any)[key];
+		for (const value of Object.values(res)) {
+			if (Array.isArray(value)) return value;
 		}
 
 		return [];
@@ -1923,7 +1937,7 @@ class ApiService {
 
 	private async requestWithFormData(
 		endpoint: string,
-		data: any,
+		data: Record<string, unknown>,
 		method: "POST" | "PUT" = "POST",
 	) {
 		const token = this.getToken();

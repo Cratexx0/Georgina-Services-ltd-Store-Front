@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { Product } from "@/lib/type";
 import { getProductSizes } from "@/lib/productUtils";
+import { getProductPricing } from "@/lib/productTypes";
 
 export type SortKey =
 	| "featured"
@@ -23,12 +24,12 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 export const priceOf = (p: Product): number => {
-	const n = Number(p.discount || p.price);
-	return Number.isFinite(n) ? n : 0;
+	const price = getProductPricing(p).currentPrice;
+	return Number.isFinite(price) ? price : 0;
 };
 
 const isOnSale = (p: Product) =>
-	!!p.discount && Number(p.discount) < Number(p.price);
+	getProductPricing(p).hasDiscount;
 
 export interface FilterChip {
 	key: string;

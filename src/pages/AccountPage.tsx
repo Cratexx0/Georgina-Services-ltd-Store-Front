@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "@/components/ui/sonner";
+import { getProductPricing } from "@/lib/productTypes";
 
 const AccountPage = () => {
 	const { user, isAuthenticated, logout } = useAuth();
@@ -450,80 +451,68 @@ const AccountPage = () => {
 								<CardContent>
 									{wishlist.length > 0 ? (
 										<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-											{wishlist.map((product) => (
-												<div
-													key={product.id}
-													className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300"
-												>
-													<Link to={`/product/${product.slug}`}>
-														<div className="relative overflow-hidden">
-															<img
-																src={product.images[0]}
-																alt={product.name}
-																className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-															/>
-															{product.discount && (
-																<Badge className="absolute top-2 left-2 bg-red-500">
-																	{Math.round(
-																		(1 -
-																			parseFloat(product.discount.toString()) /
-																				parseFloat(product.price.toString())) *
-																			100,
-																	)}
-																	% OFF
-																</Badge>
-															)}
-														</div>
-													</Link>
-													<div className="p-4 space-y-3">
+											{wishlist.map((product) => {
+												const pricing = getProductPricing(product);
+												return (
+													<div
+														key={product.id}
+														className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300"
+													>
 														<Link to={`/product/${product.slug}`}>
-															<h3 className="font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2">
-																{product.name}
-															</h3>
-														</Link>
-														<div className="flex items-center justify-between">
-															<div className="flex items-center gap-2">
-																{product.discount ? (
-																	<>
-																		<span className="text-base md:text-lg font-medium text-foreground">
-																			£
-																			{parseFloat(
-																				product.discount.toString(),
-																			).toFixed(2)}
-																		</span>
-																		<span className="text-xs md:text-sm text-muted-foreground line-through">
-																			£
-																			{parseFloat(
-																				product.price.toString(),
-																			).toFixed(2)}
-																		</span>
-																	</>
-																) : (
-																	<span className="text-base md:text-lg font-medium text-foreground">
-																		£
-																		{parseFloat(
-																			product.price.toString(),
-																		).toFixed(2)}
-																	</span>
+															<div className="relative overflow-hidden">
+																<img
+																	src={product.images[0]}
+																	alt={product.name}
+																	className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+																/>
+																{pricing.hasDiscount && (
+																	<Badge className="absolute top-2 left-2 bg-red-500">
+																		{pricing.discountPercentage}% OFF
+																	</Badge>
 																)}
 															</div>
-															<Button
-																size="sm"
-																variant="outline"
-																onClick={() => removeFromWishlist(product.id)}
-																className="text-red-500 hover:text-red-700 hover:bg-red-50"
-															>
-																<Heart className="h-4 w-4 fill-current" />
+														</Link>
+														<div className="p-4 space-y-3">
+															<Link to={`/product/${product.slug}`}>
+																<h3 className="font-medium text-gray-900 hover:text-primary transition-colors line-clamp-2">
+																	{product.name}
+																</h3>
+															</Link>
+															<div className="flex items-center justify-between">
+																<div className="flex items-center gap-2">
+																	{pricing.hasDiscount ? (
+																		<>
+																			<span className="text-base md:text-lg font-medium text-foreground">
+																				£{pricing.currentPrice.toFixed(2)}
+																			</span>
+																			<span className="text-xs md:text-sm text-muted-foreground line-through">
+																				£{pricing.originalPrice.toFixed(2)}
+																			</span>
+																		</>
+																	) : (
+																		<span className="text-base md:text-lg font-medium text-foreground">
+																			£{pricing.originalPrice.toFixed(2)}
+																		</span>
+																	)}
+																</div>
+																<Button
+																	size="sm"
+																	variant="outline"
+																	onClick={() => removeFromWishlist(product.id)}
+																	className="text-red-500 hover:text-red-700 hover:bg-red-50"
+																>
+																	<Heart className="h-4 w-4 fill-current" />
+																</Button>
+															</div>
+															<Button asChild className="w-full" size="sm">
+																<Link to={`/product/${product.slug}`}>
+																	View Product
+																</Link>
 															</Button>
 														</div>
-														<Button asChild className="w-full" size="sm">
-															<Link to={`/product/${product.slug}`}>
-																View Product
-															</Link>
-														</Button>
 													</div>
-												</div>
-											))}
+												);
+											})}
 										</div>
 									) : (
 										<div className="text-center py-12">

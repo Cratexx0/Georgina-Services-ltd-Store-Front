@@ -35,6 +35,7 @@ import ErrorState from "@/components/common/ErrorState";
 import ProductGrid from "@/components/products/ProductGrid";
 import { AUDIENCE_META, detectAudience, formatPrice } from "@/lib/Audience";
 import { normalizeProduct } from "@/lib/NormalProduct";
+import { getProductPricing } from "@/lib/productTypes";
 
 type TabKey = "details" | "size" | "care" | "delivery";
 
@@ -218,15 +219,13 @@ const ProductPage = () => {
 		);
 	}
 
-	const price = Number(product.price);
-	const sale = product.discount ? Number(product.discount) : 0;
-	const hasDiscount = sale > 0 && sale < price;
-	const currentPrice = hasDiscount ? sale : price;
-	const originalPrice = hasDiscount ? price : null;
-	const discountPercentage = hasDiscount
-		? Math.round((1 - sale / price) * 100)
-		: 0;
-	const saving = hasDiscount ? price - sale : 0;
+	const {
+		currentPrice,
+		originalPrice,
+		discountPercentage,
+		saving,
+		hasDiscount,
+	} = getProductPricing(product);
 
 	const audience = detectAudience(
 		product.categoryLevel2,
@@ -359,7 +358,7 @@ const ProductPage = () => {
 							<span className="text-3xl font-semibold tracking-tight">
 								{formatPrice(currentPrice)}
 							</span>
-							{originalPrice && (
+							{hasDiscount && (
 								<span className="text-lg text-muted-foreground line-through">
 									{formatPrice(originalPrice)}
 								</span>

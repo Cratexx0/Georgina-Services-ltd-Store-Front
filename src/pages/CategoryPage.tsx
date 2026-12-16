@@ -7,9 +7,13 @@ import { useShopFilters, priceOf } from "../lib/Useshopfilters";
 import { apiService, Category } from "@/lib/api";
 import { Product } from "@/lib/type";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronRight, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import ErrorState from "@/components/common/ErrorState";
-import { ProductGridSkeleton } from "@/components/Loader/SkeletonLoader";
+import {
+	ProductGridSkeleton,
+	ShopFilterPanelSkeleton,
+} from "@/components/Loader/SkeletonLoader";
 import {
 	Sheet,
 	SheetContent,
@@ -20,6 +24,18 @@ import { AUDIENCE_META, detectAudience, formatPrice } from "@/lib/Audience";
 import { normalizeProduct } from "@/lib/NormalProduct";
 
 const PAGE_SIZE = 12;
+const DEFAULT_CATEGORY: Category = {
+	id: "all-clothing",
+	name: "Clothing",
+	slug: "clothes",
+	level: 0,
+	parentId: null,
+	description: "Explore all clothing collections.",
+	sortOrder: 0,
+	isActive: true,
+	createdAt: "",
+	updatedAt: "",
+};
 
 const CategoryPage = () => {
 	const { categorySlug, subcategorySlug } = useParams<{
@@ -169,19 +185,7 @@ const CategoryPage = () => {
 		}
 	}, [currentCategory, selectedSub]);
 
-	if (loading) {
-		return (
-			<Layout>
-				<div className="container mx-auto px-4 py-8">
-					<div className="mb-3 h-4 w-40 animate-pulse rounded bg-muted" />
-					<div className="mb-8 h-9 w-64 animate-pulse rounded bg-muted" />
-					<ProductGridSkeleton count={8} />
-				</div>
-			</Layout>
-		);
-	}
-
-	if (error || !currentCategory) {
+	if (error && !currentCategory) {
 		return (
 			<Layout>
 				<ErrorState
@@ -192,12 +196,13 @@ const CategoryPage = () => {
 		);
 	}
 
+	const displayCategory = currentCategory || DEFAULT_CATEGORY;
 	const heading =
 		filters.types.length === 1
 			? filters.types[0]
-			: selectedSub?.name || currentCategory.name;
+			: selectedSub?.name || displayCategory.name;
 	const description =
-		selectedSub?.description || currentCategory.description || meta.tagline;
+		selectedSub?.description || displayCategory.description || meta.tagline;
 	const shown = filters.filtered.slice(0, visible);
 	const progress = filters.filtered.length
 		? (shown.length / filters.filtered.length) * 100
@@ -218,13 +223,13 @@ const CategoryPage = () => {
 						<ChevronRight className="h-3.5 w-3.5" />
 						{subcategorySlug ? (
 							<Link
-								to={`/clothes/${currentCategory.slug}`}
+								to={`/category/clothes/${displayCategory.slug}`}
 								className="transition-colors hover:text-foreground"
 							>
-								{currentCategory.name}
+								{displayCategory.name}
 							</Link>
 						) : (
-							<span className="text-foreground">{currentCategory.name}</span>
+							<span className="text-foreground">{displayCategory.name}</span>
 						)}
 						{selectedSub && (
 							<>
@@ -267,13 +272,13 @@ const CategoryPage = () => {
 				<div className="sticky top-16 z-30 border-b bg-background/95 backdrop-blur">
 					<div className="container mx-auto flex snap-x gap-2 overflow-x-auto px-4 py-3 scrollbar-hide">
 						<Button
-							variant={!subcategorySlug ? "default" : "outline"}
+							variant={!selectedSub ? "default" : "outline"}
 							size="sm"
 							asChild
 							className="flex-shrink-0 snap-start rounded-full transition-all"
 						>
-							<Link to={`/clothes/${currentCategory.slug}`}>
-								All {currentCategory.name}
+							<Link to={`/category/clothes/${displayCategory.slug}`}>
+								All {displayCategory.name}
 							</Link>
 						</Button>
 						{subcategories.map((subcategory) => (
@@ -286,13 +291,7 @@ const CategoryPage = () => {
 								asChild
 								className="flex-shrink-0 snap-start rounded-full transition-all hover:-translate-y-0.5"
 							>
-								<Link
-									to={
-										currentCategory.id === "all-clothing"
-											? `/clothes/${subcategory.slug}`
-											: `/clothes/${currentCategory.slug}/${subcategory.slug}`
-									}
-								>
+								<Link to={`/category/clothes/${subcategory.slug}`}>
 									{subcategory.name}
 								</Link>
 							</Button>
@@ -305,133 +304,162 @@ const CategoryPage = () => {
 			<div className="container mx-auto px-4 py-6 md:py-8">
 				{/* toolbar */}
 				<div className="mb-4 flex items-center justify-between gap-3">
-					<div className="flex items-center gap-3">
-						<Button
-							variant="outline"
-							size="sm"
-							className="rounded-full lg:hidden"
-							onClick={() => setFilterOpen(true)}
-						>
-							<SlidersHorizontal className="mr-2 h-4 w-4" />
-							Filters
-							{filters.activeCount > 0 && (
-								<span className="ml-2 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[11px] text-background">
-									{filters.activeCount}
-								</span>
-							)}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							className="hidden rounded-full lg:inline-flex"
-							onClick={() => setShowFilters((v) => !v)}
-							aria-expanded={showFilters}
-						>
-							<SlidersHorizontal className="mr-2 h-4 w-4" />
-							{showFilters ? "Hide filters" : "Show filters"}
-						</Button>
-						<p
-							className="text-xs text-muted-foreground md:text-sm"
-							aria-live="polite"
-						>
-							Showing {shown.length} of {filters.filtered.length}
-						</p>
-					</div>
-					<SortSelect value={filters.sort} onChange={filters.setSort} />
+					{loading ? (
+						<>
+							<div className="flex items-center gap-3">
+								<Skeleton className="h-9 w-24 rounded-full" />
+								<Skeleton className="h-9 w-32 rounded-full" />
+								<Skeleton className="h-4 w-28" />
+							</div>
+							<Skeleton className="h-9 w-24 rounded-full" />
+						</>
+					) : (
+						<>
+							<div className="flex items-center gap-3">
+								<Button
+									variant="outline"
+									size="sm"
+									className="rounded-full lg:hidden"
+									onClick={() => setFilterOpen(true)}
+								>
+									<SlidersHorizontal className="mr-2 h-4 w-4" />
+									Filters
+									{filters.activeCount > 0 && (
+										<span className="ml-2 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[11px] text-background">
+											{filters.activeCount}
+										</span>
+									)}
+								</Button>
+								<Button
+									variant="outline"
+									size="sm"
+									className="hidden rounded-full lg:inline-flex"
+									onClick={() => setShowFilters((v) => !v)}
+									aria-expanded={showFilters}
+								>
+									<SlidersHorizontal className="mr-2 h-4 w-4" />
+									{showFilters ? "Hide filters" : "Show filters"}
+								</Button>
+								<p
+									className="text-xs text-muted-foreground md:text-sm"
+									aria-live="polite"
+								>
+									Showing {shown.length} of {filters.filtered.length}
+								</p>
+							</div>
+							<SortSelect value={filters.sort} onChange={filters.setSort} />
+						</>
+					)}
 				</div>
 
-				{/* active filter chips */}
-				{filters.chips.length > 0 && (
-					<div className="mb-5 flex flex-wrap items-center gap-2">
-						{filters.chips.map((chip) => (
-							<button
-								key={chip.key}
-								type="button"
-								onClick={chip.clear}
-								className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-medium transition-colors hover:border-foreground"
-							>
-								{chip.label}
-								<X className="h-3 w-3" />
-							</button>
-						))}
-						<button
-							type="button"
-							onClick={filters.reset}
-							className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-						>
-							Clear all
-						</button>
-					</div>
-				)}
-
-				<div
-					className={
-						showFilters ? "lg:grid lg:grid-cols-[240px_1fr] lg:gap-10" : ""
-					}
-				>
-					{showFilters && (
+				{loading ? (
+					<div className="lg:grid lg:grid-cols-[240px_1fr] lg:gap-10">
 						<aside className="hidden lg:block">
-							<div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto pr-2">
-								<ShopFilterPanel filters={filters} />
+							<div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-hidden pr-2">
+								<ShopFilterPanelSkeleton />
 							</div>
 						</aside>
-					)}
-
-					<div>
-						{filters.filtered.length > 0 ? (
-							<>
-								<div
-									className={`grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 ${
-										showFilters ? "lg:grid-cols-3" : "lg:grid-cols-4"
-									}`}
+						<ProductGridSkeleton count={8} />
+					</div>
+				) : (
+					<>
+						{/* active filter chips */}
+						{filters.chips.length > 0 && (
+							<div className="mb-5 flex flex-wrap items-center gap-2">
+								{filters.chips.map((chip) => (
+									<button
+										key={chip.key}
+										type="button"
+										onClick={chip.clear}
+										className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-medium transition-colors hover:border-foreground"
+									>
+										{chip.label}
+										<X className="h-3 w-3" />
+									</button>
+								))}
+								<button
+									type="button"
+									onClick={filters.reset}
+									className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
 								>
-									{shown.map((product, i) => (
-										<StoreProductCard
-											key={product.id}
-											product={product}
-											index={i}
-										/>
-									))}
-								</div>
+									Clear all
+								</button>
+							</div>
+						)}
 
-								{shown.length < filters.filtered.length && (
-									<div className="mx-auto mt-12 max-w-xs text-center">
-										<p className="mb-2 text-xs text-muted-foreground">
-											You've viewed {shown.length} of {filters.filtered.length}
-										</p>
-										<div className="mb-4 h-1 overflow-hidden rounded-full bg-muted">
-											<div
-												className="h-full rounded-full bg-foreground transition-all duration-500"
-												style={{ width: `${progress}%` }}
-											/>
+						<div
+							className={
+								showFilters ? "lg:grid lg:grid-cols-[240px_1fr] lg:gap-10" : ""
+							}
+						>
+							{showFilters && (
+								<aside className="hidden lg:block">
+									<div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-hidden pr-2">
+										<ShopFilterPanel filters={filters} />
+									</div>
+								</aside>
+							)}
+
+							<div>
+								{filters.filtered.length > 0 ? (
+									<>
+										<div
+											className={`grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 ${
+												showFilters ? "lg:grid-cols-3" : "lg:grid-cols-4"
+											}`}
+										>
+											{shown.map((product, i) => (
+												<StoreProductCard
+													key={product.id}
+													product={product}
+													index={i}
+												/>
+											))}
 										</div>
+
+										{shown.length < filters.filtered.length && (
+											<div className="mx-auto mt-12 max-w-xs text-center">
+												<p className="mb-2 text-xs text-muted-foreground">
+													You've viewed {shown.length} of{" "}
+													{filters.filtered.length}
+												</p>
+												<div className="mb-4 h-1 overflow-hidden rounded-full bg-muted">
+													<div
+														className="h-full rounded-full bg-foreground transition-all duration-500"
+														style={{ width: `${progress}%` }}
+													/>
+												</div>
+												<Button
+													variant="outline"
+													className="rounded-full px-8"
+													onClick={() => setVisible((v) => v + PAGE_SIZE)}
+												>
+													Load more
+												</Button>
+											</div>
+										)}
+									</>
+								) : (
+									<div className="rounded-2xl border border-dashed py-20 text-center">
+										<p className="mb-2 font-serif text-2xl">
+											No pieces match yet
+										</p>
+										<p className="mb-5 text-muted-foreground">
+											Try clearing a filter or browse the full collection.
+										</p>
 										<Button
 											variant="outline"
-											className="rounded-full px-8"
-											onClick={() => setVisible((v) => v + PAGE_SIZE)}
+											className="rounded-full"
+											onClick={filters.reset}
 										>
-											Load more
+											Clear all filters
 										</Button>
 									</div>
 								)}
-							</>
-						) : (
-							<div className="rounded-2xl border border-dashed py-20 text-center">
-								<p className="mb-2 font-serif text-2xl">No pieces match yet</p>
-								<p className="mb-5 text-muted-foreground">
-									Try clearing a filter or browse the full collection.
-								</p>
-								<Button
-									variant="outline"
-									className="rounded-full"
-									onClick={filters.reset}
-								>
-									Clear all filters
-								</Button>
 							</div>
-						)}
-					</div>
-				</div>
+						</div>
+					</>
+				)}
 			</div>
 
 			{/* ───────── Style + sizing insight ───────── */}

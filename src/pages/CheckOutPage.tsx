@@ -14,6 +14,7 @@ import type { PaymentIntent } from "@stripe/stripe-js";
 import { apiService } from "@/context/ApiService";
 import { getProductImages, handleImageError } from "@/lib/productUtils";
 import type { Product } from "@/lib/type";
+import { getProductPricing } from "@/lib/productTypes";
 
 // Some products have `images: null`, so never index `product.images` directly.
 const firstImage = (product: Product): string =>
@@ -213,7 +214,7 @@ const CheckoutPage: React.FC = () => {
 				const orderItems = cart.map((item) => ({
 					productId: item.product.id.toString(),
 					name: item.product.name,
-					price: Number.parseFloat(item.product.discount || item.product.price),
+					price: getProductPricing(item.product).currentPrice,
 					quantity: item.quantity,
 					image: firstImage(item.product),
 				}));
@@ -343,7 +344,18 @@ const CheckoutPage: React.FC = () => {
 			setOrderProcessed(true); // Mark order as processed immediately
 
 			// Extract billing address from paymentIntent
-			const billingAddress = (paymentIntent as any).billingAddress;
+			const billingAddress = (
+				paymentIntent as PaymentIntent & {
+					billingAddress?: {
+						line1?: string | null;
+						line2?: string | null;
+						city?: string | null;
+						state?: string | null;
+						postal_code?: string | null;
+						country?: string | null;
+					} | null;
+				}
+			).billingAddress;
 			let shippingAddressString = user?.email || "To be confirmed";
 
 			if (billingAddress) {
@@ -369,7 +381,7 @@ const CheckoutPage: React.FC = () => {
 			const orderItems = cart.map((item) => ({
 				productId: item.product.id.toString(),
 				name: item.product.name,
-				price: Number.parseFloat(item.product.discount || item.product.price),
+				price: getProductPricing(item.product).currentPrice,
 				quantity: item.quantity,
 				image: firstImage(item.product),
 			}));
@@ -489,9 +501,8 @@ const CheckoutPage: React.FC = () => {
 									{/* Products List */}
 									<div className="space-y-3 max-h-[400px] md:max-h-96 overflow-y-auto">
 										{cart.map((item) => {
-											const itemPrice = Number.parseFloat(
-												item.product.discount || item.product.price,
-											);
+											const pricing = getProductPricing(item.product);
+											const itemPrice = pricing.currentPrice;
 											const itemTotal = itemPrice * item.quantity;
 
 											return (
